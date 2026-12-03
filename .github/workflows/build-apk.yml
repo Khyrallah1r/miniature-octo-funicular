@@ -39,25 +39,26 @@ jobs:
           node-version: 22
           cache: pnpm
 
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Set up Expo and EAS
-        uses: expo/expo-github-action@v8
-        with:
-          eas-version: latest
-          token: ${{ secrets.EXPO_TOKEN }}
+      - name: Generate native Android project
+        run: pnpm exec expo prebuild --platform android --no-install
 
-      - name: Build APK on Expo EAS
-        run: eas build --platform android --profile preview --non-interactive --wait
+      - name: Build installable debug APK
+        working-directory: android
+        run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
 
-      - name: Download generated APK
-        run: eas build:download --platform android --latest --path ./hisn-al-muslim.apk
-
-      - name: Upload APK to GitHub Actions artifacts
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: hisn-al-muslim-apk
-          path: ./hisn-al-muslim.apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
